@@ -4,12 +4,16 @@
 
 | Değişken | Ne için kullanılır |
 |---|---|
+| `FOUNDER_EMAIL` | İlk kurucu web hesabının e-posta adresi |
+| `FOUNDER_PASSWORD` | İlk kurucu web hesabı parolası (en az 12 karakter; veritabanına hashlenerek yazılır) |
 | `BOT_TOKEN` | BotFather'ın verdiği gizli bot tokeni |
 | `FOUNDER_TELEGRAM_ID` | Kurucunun değişmeyen sayısal Telegram kimliği |
 | `FOUNDER_EMAIL` | Yalnızca kurucu hesabına bağlanabilecek e-posta |
 | `JWT_SECRET` | Mini App oturumlarını imzalamak için uzun rastgele anahtar |
 | `WEB_APP_URL` | Telegram düğmelerinin açacağı HTTPS site adresi |
 | SMTP değişkenleri | Hesap doğrulama e-postalarının gerçek gönderimi |
+
+İlk açılışta API, `FOUNDER_EMAIL` ve geçerli `FOUNDER_PASSWORD` ayarlıysa kurucu hesabını otomatik oluşturur. `JWT_SECRET` de giriş öncesi mutlaka gerçek ve rastgele bir değer olmalıdır. Bu değerleri `.env` içine girin; `.env` dosyasını depoya eklemeyin veya paylaşmayın. Kayıt ekranındaki yeni hesaplar ancak SMTP ayarları çalışıyorsa e-posta doğrulama kodu alabilir.
 
 ## İlk kurucu hesabı
 

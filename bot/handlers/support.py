@@ -5,9 +5,10 @@ from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from aiogram.exceptions import TelegramAPIError
 
 from app.database import SessionLocal
-from app.models import SupportMessage, SupportTicket, User
+from app.models import Notification, SupportMessage, SupportTicket, User
 from app.permissions import has_permission
 
 router = Router()
@@ -123,10 +124,6 @@ async def support_reply(message: Message, state: FSMContext) -> None:
         ticket.status = "answered"
         if ticket.first_response_at is None:
             ticket.first_response_at = datetime.now(timezone.utc)
-        db.add(SupportMessage(
-            ticket_id=ticket.id, sender_id=user.id, sender_name="System",
-            sender_role="system", body=f"{ticket.ticket_number} numaralı talep Telegram üzerinden yanıtlandı.",
-        ))
         owner = db.get(User, ticket.user_id)
         db.add(Notification(
             user_id=ticket.user_id,
@@ -135,8 +132,20 @@ async def support_reply(message: Message, state: FSMContext) -> None:
             kind="support",
         ))
         db.commit()
+        telegram_delivery_failed = False
+        if owner and owner.telegram_id > 0:
+            try:
+                await message.bot.send_message(
+                    owner.telegram_id,
+                    f"📩 {ticket.ticket_number} numaralı destek talebinize Telegram üzerinden yanıt geldi.\n\n"
+                    f"Talep: {ticket.subject}\nYanıt: {body}",
+                )
+            except TelegramAPIError:
+                telegram_delivery_failed = True
     await state.clear()
     await message.answer(
         f"{ticket.ticket_number} numaralı talep için yanıtınız kaydedildi."
-        + (" Kullanıcıya site bildirimleri gönderildi." if owner else "")
+        + (" Site bildirimi kaydedildi; Telegram bildirimi gönderilemedi." if telegram_delivery_failed else
+           " Kullanıcıya Telegram ve site bildirimi gönderildi." if owner and owner.telegram_id > 0 else
+           " Kullanıcıya site bildirimi gönderildi; Telegram hesabı bağlı değil." if owner else "")
     )

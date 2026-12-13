@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     web_app_url: str = "http://localhost:8000"
     founder_telegram_id: int | None = None
     founder_email: str = ""
+    founder_password: str = ""
     jwt_secret: str = Field(default="", min_length=0)
     jwt_expire_minutes: int = 60
     telegram_auth_max_age_seconds: int = 3600
@@ -49,6 +50,15 @@ class Settings(BaseSettings):
     @property
     def auth_configured(self) -> bool:
         return bool(self.bot_token and self.jwt_secret)
+
+    @property
+    def founder_login_configured(self) -> bool:
+        return bool(
+            self.founder_email and len(self.founder_password) >= 12
+            and self.founder_password not in {
+                "SET_A_STRONG_PASSWORD_HERE", "CHANGE_ME", "PASTE_PASSWORD_HERE"
+            }
+        )
 
 
 @lru_cache

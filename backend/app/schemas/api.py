@@ -9,6 +9,22 @@ class AuthRequest(BaseModel):
     init_data: str = Field(min_length=1, max_length=8192)
 
 
+class EmailPasswordRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class WebRegistrationRequest(EmailPasswordRequest):
+    full_name: str = Field(min_length=3, max_length=150)
+    age: int = Field(default=18, ge=13, le=120)
+    game_identifier: str = Field(default="web-user", min_length=2, max_length=100)
+
+
+class WebVerificationRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    code: str = Field(pattern=r"^\d{6}$")
+
+
 class UserPublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int

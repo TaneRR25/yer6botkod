@@ -23,14 +23,6 @@ if not errorlevel 1 (
   exit /b 1
 )
 
-findstr /B /C:"FOUNDER_TELEGRAM_ID=123456789" ".env" >nul
-if not errorlevel 1 (
-  echo [HATA] .env icindeki FOUNDER_TELEGRAM_ID alanina sayisal Telegram ID'nizi yazin.
-  start "" notepad ".env"
-  pause
-  exit /b 1
-)
-
 echo Telegram botu baslatiliyor...
 set "PYTHONPATH=%CD%\backend"
 ".venv\Scripts\python.exe" -m bot.main

@@ -53,7 +53,11 @@ async def about(callback: CallbackQuery) -> None:
 @router.callback_query(F.data == "support")
 async def support(callback: CallbackQuery) -> None:
     await callback.answer()
-    await callback.message.answer("<b>Destek Merkezi</b>\n\nDestek kanalı henüz yapılandırılmadı. Yönetici, .env ayarlarından destek bağlantısını eklemelidir.")
+    await callback.message.answer(
+        "<b>Destek Merkezi</b>\n\n"
+        "Destek taleplerinizi görmek için /destek komutunu kullanın. "
+        "Yeni talep açmak veya tüm konuşmayı görüntülemek için kullanıcı panelindeki Destek bölümünü ziyaret edin."
+    )
 
 
 @router.callback_query(F.data == "account:info")

@@ -1,16 +1,15 @@
 (() => {
   const app = document.querySelector('#app');
   const nav = document.querySelector('#main-nav');
-  const tg = window.Telegram?.WebApp;
   let token = sessionStorage.getItem('yer6_access_token') || '';
   let currentUser = null;
-  let currentView = location.hash === '#admin' ? 'admin' : 'home';
+  let currentView = location.hash.slice(1) || 'home';
 
   const esc = (value = '') => String(value).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
   const date = (value) => value ? new Intl.DateTimeFormat('tr-TR', {dateStyle:'medium', timeStyle:'short'}).format(new Date(value)) : '—';
   const roleName = (role) => ({founder:'Kurucu',super_admin:'Süper Yönetici',admin:'Yönetici',moderator:'Moderatör',support:'Destek Yetkilisi',email_manager:'E-posta Yetkilisi',analyst:'Analiz Yetkilisi',user:'Kullanıcı'})[role] || role;
   const stateName = (state) => ({active:'Aktif',suspended:'Askıda',blocked:'Engelli'})[state] || state;
-  const isAdmin = () => ['founder','super_admin','admin','moderator','support','email_manager','analyst'].includes(currentUser?.role);
+  const isAdmin = () => ['founder','super_admin','admin','moderator','analyst'].includes(currentUser?.role);
   const canViewSupport = () => ['founder','super_admin','admin','moderator','support'].includes(currentUser?.role);
   const canReplySupport = () => ['founder','super_admin','admin','support'].includes(currentUser?.role);
 
@@ -29,17 +28,70 @@
     document.querySelector('#top-role').textContent = currentUser ? roleName(currentUser.role) : 'Güvenli platform';
     document.querySelector('#top-avatar').textContent = currentUser ? currentUser.full_name.split(/\s+/).slice(0,2).map(x => x[0]).join('').toUpperCase() : 'Y6';
     document.querySelector('.admin-only').classList.toggle('hidden', !isAdmin());
+    document.querySelector('#auth-action').textContent = currentUser ? 'Çıkış yap' : 'Giriş yap';
   }
 
   function selectNav(view) {
     nav.querySelectorAll('.nav-link').forEach(node => node.classList.toggle('active', node.dataset.view === view));
     document.querySelector('.sidebar').classList.remove('open');
-    const name = nav.querySelector(`[data-view="${view}"]`)?.textContent.trim() || 'Ana Sayfa';
+    const name = nav.querySelector(`[data-view="${view}"]`)?.textContent.trim().replace(/^[⌂◉◌⌘?▦]\s*/,'') || 'Ana Sayfa';
     document.querySelector('#breadcrumb').innerHTML = `Kullanıcı Paneli <span>/</span> ${esc(name)}`;
   }
 
   function showGuest() {
     app.replaceChildren(document.querySelector('#guest-template').content.cloneNode(true));
+  }
+
+  function showAuth(mode = 'login', message = '') {
+    const registering = mode === 'register';
+    const verifying = mode === 'verify';
+    app.innerHTML = `<section class="auth-panel"><div class="eyebrow">YER6BOT HESAP GİRİŞİ</div><h1>${verifying?'E-posta doğrulama':registering?'Yeni hesap oluştur':'Tekrar hoş geldin'}</h1>
+      <p class="muted">${verifying?'E-posta adresine gönderilen 6 haneli kodu gir.':registering?'Kayıt için e-posta doğrulaması gerekir.':'Menüleri kullanmak için hesabına giriş yap.'}</p>
+      ${message?`<div class="notice ${mode==='error'?'error':''}" id="auth-message">${esc(message)}</div>`:''}
+      ${verifying?`<form id="verify-form" class="auth-form"><label class="field">E-posta<input type="email" name="email" value="${esc(pendingEmail)}" readonly></label><label class="field">6 haneli kod<input required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" name="code" autocomplete="one-time-code"></label><button class="button">E-postayı doğrula ve giriş yap</button></form>`:
+      `<div class="auth-tabs"><button type="button" class="auth-tab ${registering?'':'active'}" data-auth-mode="login">Giriş yap</button><button type="button" class="auth-tab ${registering?'active':''}" data-auth-mode="register">Kayıt ol</button></div>
+      <form id="auth-form" class="auth-form">${registering?`<label class="field">Ad soyad<input required minlength="3" maxlength="150" name="full_name" autocomplete="name"></label>`:''}
+        <label class="field">E-posta<input required type="email" name="email" maxlength="254" autocomplete="email" value="${esc(registering?'':founderEmail)}"></label>
+        ${registering?'<label class="field">Yaş<input type="number" min="13" max="120" name="age" value="18"></label><label class="field">Oyun içi ID<input required minlength="2" maxlength="100" name="game_identifier" value="web-user"></label>':''}
+        <label class="field">Parola<input required type="password" minlength="${registering?12:1}" maxlength="128" name="password" autocomplete="${registering?'new-password':'current-password'}" placeholder="${registering?'En az 12 karakter':''}"></label>
+        <button class="button" type="submit">${registering?'Doğrulama kodu gönder':'Giriş yap'}</button></form>`}
+      <div id="auth-result"></div></section>`;
+    app.querySelectorAll('[data-auth-mode]').forEach(button => button.onclick = () => showAuth(button.dataset.authMode));
+    const form = app.querySelector('#auth-form');
+    if (form) form.onsubmit = async event => {
+      event.preventDefault();
+      const submit = form.querySelector('button[type="submit"]'); submit.disabled = true;
+      const data = new FormData(form);
+      try {
+        if (registering) {
+          const result = await api('/auth/register',{method:'POST',body:JSON.stringify({
+            full_name:data.get('full_name'),email:data.get('email'),password:data.get('password'),
+            age:Number(data.get('age')),game_identifier:data.get('game_identifier'),
+          })});
+          pendingEmail = result.email;
+          showAuth('verify',result.message);
+        } else {
+          const result = await api('/auth/login',{method:'POST',body:JSON.stringify({email:data.get('email'),password:data.get('password')})});
+          completeLogin(result);
+        }
+      } catch (error) { notice('#auth-result',error.message,true); submit.disabled=false; }
+    };
+    const verifyForm = app.querySelector('#verify-form');
+    if (verifyForm) verifyForm.onsubmit = async event => {
+      event.preventDefault();
+      const submit = verifyForm.querySelector('button'); submit.disabled = true;
+      const data = new FormData(verifyForm);
+      try {
+        const result = await api('/auth/verify-registration',{method:'POST',body:JSON.stringify({email:data.get('email'),code:data.get('code')})});
+        completeLogin(result);
+      } catch (error) { notice('#auth-result',error.message,true); submit.disabled=false; }
+    };
+  }
+  let pendingEmail = '';
+  const founderEmail = 'tanerclk253@icloud.com';
+  function completeLogin(result) {
+    token=result.access_token;sessionStorage.setItem('yer6_access_token',token);
+    currentUser=result.user;setTopProfile();navigate(currentView);
   }
 
   function home() {
@@ -59,8 +111,8 @@
   const row = (label, value) => `<div class="profile-row"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
 
   function profile() {
-    app.innerHTML = `<div class="section-head"><div><h1>Profilim</h1><p>Telegram kimliğin değiştirilemez. Düzenlenebilir bilgilerini burada güncelleyebilirsin.</p></div></div>
-    <article class="card"><form id="profile-form"><div class="form-grid"><label class="field">Ad soyad<input required minlength="3" name="full_name" value="${esc(currentUser.full_name)}"></label><label class="field">Oyun içi kullanıcı ID<input required minlength="2" name="game_identifier" value="${esc(currentUser.game_identifier)}"></label><label class="field">Yaş<input required min="13" max="120" type="number" name="age" value="${esc(currentUser.age)}"></label><label class="field">Telegram kimliği<input disabled value="${esc(currentUser.telegram_id || 'Telegram ile doğrulandı')}"></label></div><button class="button">Değişiklikleri kaydet</button><div id="form-result"></div></form></article>`;
+    app.innerHTML = `    <div class="section-head"><div><h1>Profilim</h1><p>Hesap bilgilerini düzenleyebilirsin.</p></div></div>
+    <article class="card"><form id="profile-form"><div class="form-grid"><label class="field">Ad soyad<input required minlength="3" name="full_name" value="${esc(currentUser.full_name)}"></label><label class="field">Oyun içi kullanıcı ID<input required minlength="2" name="game_identifier" value="${esc(currentUser.game_identifier)}"></label><label class="field">Yaş<input required min="13" max="120" type="number" name="age" value="${esc(currentUser.age)}"></label><label class="field">Hesap e-postası<input disabled value="${esc(currentUser.email)}"></label></div><button class="button">Değişiklikleri kaydet</button><div id="form-result"></div></form></article>`;
     app.querySelector('#profile-form').onsubmit = async event => {
       event.preventDefault(); const form = new FormData(event.currentTarget);
       try { currentUser = await api('/me/profile',{method:'PATCH',body:JSON.stringify({full_name:form.get('full_name'),game_identifier:form.get('game_identifier'),age:Number(form.get('age'))})}); setTopProfile(); notice('#form-result','Profil bilgilerin kaydedildi.'); }
@@ -70,14 +122,14 @@
 
   async function notifications() {
     app.innerHTML = `<div class="section-head"><div><h1>Bildirimler</h1><p>Hesabın ve sistem ile ilgili duyurular.</p></div></div><article class="card"><div class="loading"><span class="loader"></span></div></article>`;
-    try { const items = await api('/notifications'); document.querySelector('#notification-count').classList.toggle('hidden', !items.some(n => !n.read_at)); app.querySelector('.card').innerHTML = items.length ? items.map(n => `<div class="notification"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><time>${esc(date(n.created_at))}${n.read_at ? ' · okundu' : ''}</time></div>`).join('') : '<div class="empty">Henüz bildirim yok.</div>'; }
-    catch (error) { app.querySelector('.card').innerHTML = `<div class="notice error">${esc(error.message)}</div>`; }
+    try { const items = await api('/notifications'); if(currentView!=='notifications')return; document.querySelector('#notification-count').classList.toggle('hidden', !items.some(n => !n.read_at)); app.querySelector('.card').innerHTML = items.length ? items.map(n => `<div class="notification"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><time>${esc(date(n.created_at))}${n.read_at ? ' · okundu' : ''}</time></div>`).join('') : '<div class="empty">Henüz bildirim yok.</div>'; }
+    catch (error) { if(currentView==='notifications')app.querySelector('.card').innerHTML = `<div class="notice error">${esc(error.message)}</div>`; }
   }
 
   async function security() {
     app.innerHTML = `<div class="section-head"><div><h1>Güvenlik ve oturumlar</h1><p>Açık oturumlarını inceleyebilir ve gerektiğinde kapatabilirsin.</p></div></div><article class="card" id="sessions"><div class="loading"><span class="loader"></span></div></article>`;
-    try { const sessions = await api('/me/sessions'); document.querySelector('#sessions').innerHTML = `${sessions.map(s => `<div class="session"><div class="session-icon">⌘</div><div><b>${esc(s.device_label || 'Bilinmeyen cihaz')}</b><br><small>${esc(s.ip_address || 'IP kaydedilmedi')} · ${esc(date(s.created_at))}${s.revoked ? ' · kapatıldı' : ''}</small></div></div>`).join('') || '<div class="empty">Kayıtlı oturum bulunamadı.</div>'}<button class="button danger" id="revoke">Tüm oturumları kapat</button><div id="session-result"></div>`; document.querySelector('#revoke').onclick = async () => { if (!confirm('Tüm oturumlar kapatılacak. Devam edilsin mi?')) return; try { const result = await api('/me/sessions/revoke-all',{method:'POST',body:'{}'}); token='';sessionStorage.removeItem('yer6_access_token');notice('#session-result',result.message); } catch(error){notice('#session-result',error.message,true);} }; }
-    catch (error) { document.querySelector('#sessions').innerHTML = `<div class="notice error">${esc(error.message)}</div>`; }
+    try { const sessions = await api('/me/sessions'); if(currentView!=='security')return; document.querySelector('#sessions').innerHTML = `${sessions.map(s => `<div class="session"><div class="session-icon">⌘</div><div><b>${esc(s.device_label || 'Bilinmeyen cihaz')}</b><br><small>${esc(s.ip_address || 'IP kaydedilmedi')} · ${esc(date(s.created_at))}${s.revoked ? ' · kapatıldı' : ''}</small></div></div>`).join('') || '<div class="empty">Kayıtlı oturum bulunamadı.</div>'}<button class="button danger" id="revoke">Tüm oturumları kapat</button><div id="session-result"></div>`; document.querySelector('#revoke').onclick = async () => { if (!confirm('Tüm oturumlar kapatılacak. Devam edilsin mi?')) return; try { const result = await api('/me/sessions/revoke-all',{method:'POST',body:'{}'}); token='';sessionStorage.removeItem('yer6_access_token');notice('#session-result',result.message); } catch(error){notice('#session-result',error.message,true);} }; }
+    catch (error) { if(currentView==='security')document.querySelector('#sessions').innerHTML = `<div class="notice error">${esc(error.message)}</div>`; }
   }
 
   async function support() {
@@ -100,6 +152,7 @@
       if (!agent) return;
       try {
         const d = await api('/support/dashboard');
+        if(currentView!=='support')return;
         document.querySelector('#support-dashboard').innerHTML =
           [['Toplam',d.total],['Açık',d.open],['Yanıtlandı',d.answered],['Kapalı',d.closed],['Acil',d.urgent],['SLA ihlali',d.sla_breached],['Atanmamış',d.unassigned],['Ort. puan',d.average_rating]]
           .map(([label,value]) => `<article class="stat-card"><span class="stat-label">${esc(label)}</span><strong class="stat-value">${esc(value)}</strong></article>`).join('');
@@ -107,9 +160,9 @@
     }
     async function searchKnowledge() {
       const target = document.querySelector('#kb-results');
-      if (!target) return;
-      try { const articles = await api(`/support/knowledge?q=${encodeURIComponent(document.querySelector('#kb-search').value)}`); target.innerHTML = articles.length ? articles.map(a => `<div class="kb-result"><b>${esc(a.title)}</b><p>${esc(a.body).replace(/\\n/g,'<br>')}</p></div>`).join('') : '<div class="empty">Eşleşen çözüm bulunamadı.</div>'; }
-      catch (error) { target.innerHTML = `<div class="notice error">${esc(error.message)}</div>`; }
+      if (!target || currentView!=='support') return;
+      try { const articles = await api(`/support/knowledge?q=${encodeURIComponent(document.querySelector('#kb-search').value)}`); if(currentView!=='support')return; target.innerHTML = articles.length ? articles.map(a => `<div class="kb-result"><b>${esc(a.title)}</b><p>${esc(a.body).replace(/\\n/g,'<br>')}</p></div>`).join('') : '<div class="empty">Eşleşen çözüm bulunamadı.</div>'; }
+      catch (error) { if(currentView==='support' && target.isConnected)target.innerHTML = `<div class="notice error">${esc(error.message)}</div>`; }
     }
     if (agent) await loadDashboard();
     if (!agent) { searchKnowledge(); document.querySelector('#kb-search-button').onclick=searchKnowledge; }
@@ -117,19 +170,21 @@
       try {
         const filter = document.querySelector('#ticket-filter')?.value || '';
         const tickets = await api(`/support/tickets${filter?`?status=${encodeURIComponent(filter)}`:''}`);
+        if(currentView!=='support'||!listTarget.isConnected)return;
         listTarget.innerHTML = tickets.length ? tickets.map(ticket => `<button class="ticket-item ${ticket.id===selectId?'selected':''}" data-ticket-id="${ticket.id}"><span class="ticket-item-top"><b>${esc(ticket.ticket_number)}</b><span class="priority ${esc(ticket.priority)}">${esc(ticket.priority)}</span></span><span class="ticket-item-top"><strong>${esc(ticket.subject)}</strong><span class="ticket-status ${esc(ticket.status)}">${esc(ticket.status==='open'?'Açık':ticket.status==='answered'?'Yanıtlandı':ticket.status==='waiting'?'Beklemede':'Kapalı')}</span></span><small>${agent?`${esc(ticket.user_name)} · `:''}${esc(ticket.category)} · ${esc(date(ticket.updated_at))}</small><span class="ticket-preview">${esc(ticket.last_message)}</span>${ticket.sla_breached?' <span class="sla-breach">SLA İHLALİ</span>':''}</button>`).join('') : '<div class="empty">Henüz destek talebi yok.</div>';
         listTarget.querySelectorAll('[data-ticket-id]').forEach(button => button.onclick = () => openTicket(Number(button.dataset.ticketId)));
         if (selectId && tickets.some(ticket => ticket.id===selectId)) await openTicket(selectId, false);
         else if (tickets.length) await openTicket(tickets[0].id, false);
         else { activeTicketId = null; threadTarget.innerHTML = '<div class="empty">Görüntülenecek destek talebi yok.</div>'; }
       } catch (error) {
-        listTarget.innerHTML = `<div class="notice error">${esc(error.message)}</div>`;
+        if(currentView==='support'&&listTarget.isConnected)listTarget.innerHTML = `<div class="notice error">${esc(error.message)}</div>`;
       }
     }
     async function openTicket(ticketId, refreshList = true) {
       activeTicketId = ticketId;
       try {
         const ticket = await api(`/support/tickets/${ticketId}`);
+        if(currentView!=='support'||!threadTarget.isConnected)return;
         const mayReply = canReplySupport() || (!agent && ticket.user_id === currentUser.id);
         const controls = agent ? `<div class="ticket-controls"><label class="field compact">Durum<select id="ticket-status"><option value="open"${ticket.status==='open'?' selected':''}>Açık</option><option value="answered"${ticket.status==='answered'?' selected':''}>Yanıtlandı</option><option value="waiting"${ticket.status==='waiting'?' selected':''}>Beklemede</option><option value="closed"${ticket.status==='closed'?' selected':''}>Kapalı</option></select></label><label class="field compact">Kategori<select id="ticket-category"><option value="account"${ticket.category==='account'?' selected':''}>Hesap</option><option value="payment"${ticket.category==='payment'?' selected':''}>Ödeme</option><option value="game"${ticket.category==='game'?' selected':''}>Oyun içi</option><option value="technical"${ticket.category==='technical'?' selected':''}>Teknik</option><option value="security"${ticket.category==='security'?' selected':''}>Güvenlik</option><option value="other"${ticket.category==='other'?' selected':''}>Diğer</option></select></label><label class="field compact">Öncelik<select id="ticket-priority"><option value="low"${ticket.priority==='low'?' selected':''}>Düşük</option><option value="normal"${ticket.priority==='normal'?' selected':''}>Normal</option><option value="high"${ticket.priority==='high'?' selected':''}>Yüksek</option><option value="urgent"${ticket.priority==='urgent'?' selected':''}>Acil</option></select></label><label class="field compact">Atama<input id="ticket-assignee" type="number" min="1" value="${esc(ticket.assignee_id||'')}" placeholder="Kullanıcı ID"></label><button class="button" id="save-ticket">Kaydet</button></div>` : '';
         const attachments = ticket.attachments?.length ? `<div class="attachments"><b>Ekler</b>${ticket.attachments.map(a => `<a href="${esc(a.url)}" target="_blank">${esc(a.filename)} (${Math.ceil(a.size_bytes/1024)} KB)</a>`).join('')}</div>` : '';
@@ -172,7 +227,7 @@
             if (result.telegram_notified === false) notice('#ticket-reply-result',result.telegram_notice || 'Telegram bildirimi gönderilemedi.',true);
           } catch (error) { notice('#ticket-reply-result',error.message,true); submit.disabled = false; }
         };
-      } catch (error) { threadTarget.innerHTML = `<div class="notice error">${esc(error.message)}</div>`; }
+      } catch (error) { if(currentView==='support'&&threadTarget.isConnected)threadTarget.innerHTML = `<div class="notice error">${esc(error.message)}</div>`; }
     }
     const createForm = document.querySelector('#ticket-create');
     if (createForm) createForm.onsubmit = async event => {
@@ -201,8 +256,8 @@
   async function admin() {
     if (!isAdmin()) return navigate('home');
     app.innerHTML = `<div class="section-head"><div><h1>Yönetim Merkezi</h1><p>Bu ekran yalnızca rolü ve sunucu tarafındaki izni doğrulanan hesaplara açılır.</p></div><span class="role-chip">${esc(roleName(currentUser.role))}</span></div><div id="admin-content"><div class="loading"><span class="loader"></span>Canlı veriler yükleniyor…</div></div>`;
-    try { const data = await api('/admin/dashboard'); document.querySelector('#admin-content').innerHTML = adminMarkup(data); bindAdminSearch(); }
-    catch (error) { document.querySelector('#admin-content').innerHTML = `<div class="notice error">${esc(error.message)}</div>`; }
+    try { const data = await api('/admin/dashboard'); if(currentView!=='admin')return; const target=document.querySelector('#admin-content');if(!target)return;target.innerHTML = adminMarkup(data); bindAdminSearch(); }
+    catch (error) { if(currentView==='admin'){const target=document.querySelector('#admin-content');if(target)target.innerHTML = `<div class="notice error">${esc(error.message)}</div>`;} }
   }
   const adminMarkup = data => `<div class="admin-stat-grid">${adminCard('Toplam kullanıcı',data.total_users)}${adminCard('Aktif hesap',data.active_users)}${adminCard('Bugün kayıt',data.registered_today)}${adminCard('Doğrulanmış e-posta',data.verified_emails)}${adminCard('Yönetici',data.admin_count)}</div><article class="card"><h2>Kullanıcı Yönetimi</h2><div class="search-row"><input class="search-input" id="user-search" placeholder="Ad, kullanıcı no, Telegram veya e-posta ile ara"><button class="button" id="search-button" style="margin:0">Ara</button></div><div id="user-results">${userTable(data.recent_registrations)}</div></article>`;
   const adminCard = (label, value) => `<article class="stat-card"><span class="stat-label">${esc(label)}</span><strong class="stat-value">${Number(value)}</strong></article>`;
@@ -211,16 +266,61 @@
   function notice(selector, text, error = false) { const node = document.querySelector(selector); if (node) node.innerHTML = `<div class="notice ${error?'error':''}">${esc(text)}</div>`; }
 
   async function navigate(view) {
-    currentView = view; selectNav(view);
-    if (!currentUser) return showGuest();
-    ({home,profile,notifications,security,support,admin}[view] || home)();
+    const knownViews = ['home','profile','notifications','security','support','admin'];
+    currentView = knownViews.includes(view) ? view : 'home';
+    history.replaceState(null,'',`#${currentView}`);
+    selectNav(currentView);
+    if (!currentUser) { showAuth('login'); return; }
+    await ({home,profile,notifications,security,support,admin}[currentView] || home)();
   }
   async function authenticate() {
-    if (!tg?.initData) { showGuest(); return; }
-    try { tg.ready(); tg.expand(); const data = await api('/auth/telegram',{method:'POST',headers:{},body:JSON.stringify({init_data:tg.initData})}); token=data.access_token;sessionStorage.setItem('yer6_access_token',token);currentUser=data.user;setTopProfile();navigate(currentView); }
-    catch(error) { app.innerHTML=`<section class="welcome-guest"><div class="eyebrow">ERİŞİM DURUMU</div><h1>Hesabın henüz hazır değil.</h1><p>${esc(error.message)}</p><p class="muted">Telegram botuna dönüp <code>/start</code> komutuyla kayıt işlemini tamamlayın.</p></section>`; }
+    const telegramData = new URLSearchParams(location.search).get('tgWebAppData') || '';
+    if (telegramData && !window.Telegram?.WebApp) {
+      await new Promise(resolve => {
+        const script = document.createElement('script');
+        script.src = 'https://telegram.org/js/telegram-web-app.js';
+        script.onload = resolve;
+        script.onerror = resolve;
+        document.head.appendChild(script);
+      });
+    }
+    const tg = window.Telegram?.WebApp;
+    if (tg?.initData) {
+      try {
+        tg.ready(); tg.expand();
+        const data = await api('/auth/telegram',{method:'POST',headers:{},body:JSON.stringify({init_data:tg.initData})});
+        completeLogin(data);
+      } catch(error) {
+        app.innerHTML=`<section class="welcome-guest"><div class="eyebrow">ERİŞİM DURUMU</div><h1>Hesabın henüz hazır değil.</h1><p>${esc(error.message)}</p><p class="muted">Telegram botuna dönüp <code>/start</code> komutuyla kayıt işlemini tamamlayın.</p></section>`;
+      }
+      return;
+    }
+    if (token) {
+      try {
+        currentUser = await api('/me');
+        setTopProfile();
+        await navigate(currentView);
+        return;
+      } catch (_) {
+        token='';sessionStorage.removeItem('yer6_access_token');currentUser=null;
+        setTopProfile();
+        showAuth('login','Oturum süresi dolmuş. Lütfen yeniden giriş yap.');
+        return;
+      }
+    }
+    setTopProfile();
+    showAuth('login');
   }
   nav.addEventListener('click', event => { const button = event.target.closest('[data-view]');if(button)navigate(button.dataset.view); });
   document.querySelector('#menu-toggle').onclick=()=>document.querySelector('.sidebar').classList.toggle('open');
+  document.querySelector('.brand').onclick=event=>{event.preventDefault();navigate('home');};
+  document.querySelector('#auth-action').onclick=()=>{
+    if (!currentUser) { showAuth('login'); return; }
+    if (window.supportRefreshTimer) clearInterval(window.supportRefreshTimer);
+    token='';currentUser=null;sessionStorage.removeItem('yer6_access_token');setTopProfile();showAuth('login','Güvenli şekilde çıkış yaptınız.');
+  };
+  window.addEventListener('popstate',()=>navigate(location.hash.slice(1)));
+  window.addEventListener('hashchange',()=>{if(location.hash.slice(1)!==currentView)navigate(location.hash.slice(1));});
+  setTopProfile();
   authenticate();
 })();

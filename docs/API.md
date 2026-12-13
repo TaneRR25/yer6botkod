@@ -4,6 +4,9 @@ Tüm `/api/me`, `/api/notifications` ve `/api/admin` uçları `Authorization: Be
 
 | Uç | İşlev |
 |---|---|
+| `POST /api/auth/login` | E-posta ve parola ile oturum açar |
+| `POST /api/auth/register` | E-posta doğrulaması için web kaydı başlatır |
+| `POST /api/auth/verify-registration` | E-posta kodunu doğrular ve web oturumu oluşturur |
 | `POST /api/auth/telegram` | Telegram Mini App `initData` bilgisini doğrular ve oturum üretir |
 | `GET /api/me` | Oturum sahibinin profilini getirir |
 | `PATCH /api/me/profile` | Ad soyad, oyun içi ID ve yaş bilgisini günceller |

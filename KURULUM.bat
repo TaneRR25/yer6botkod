@@ -44,6 +44,7 @@ if not exist ".env" (
   copy /Y ".env.example" ".env" >nul
   echo.
   echo [ONEMLI] .env dosyasi Not Defteri ile acilacak.
+  echo FOUNDER_EMAIL ve FOUNDER_PASSWORD ile site kurucu girisini ayarlayin.
   echo BOT_TOKEN, FOUNDER_TELEGRAM_ID, JWT_SECRET ve SMTP alanlarini doldurun.
   start "" notepad ".env"
 ) else (

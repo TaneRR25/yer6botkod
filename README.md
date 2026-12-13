@@ -2,6 +2,8 @@
 
 Yer6Bot; Telegram botu, Telegram Mini App kullanıcı paneli ve rol tabanlı yönetim merkezini aynı veritabanında birleştiren çalışır bir başlangıç sürümüdür. Arayüz tamamen Türkçedir ve istatistikler yalnızca gerçek veritabanı kayıtlarından üretilir.
 
+Siteye normal tarayıcıdan e-posta/parola ile giriş yapılabilir. Yeni kayıtlar e-posta doğrulaması gerektirir; ilk kurucu hesabı `.env` içindeki `FOUNDER_EMAIL` ve `FOUNDER_PASSWORD` ayarlarından oluşturulur. Parola veritabanında PBKDF2 hash olarak saklanır; gerçek parolayı `.env` dosyasına yazın ve bu dosyayı paylaşmayın.
+
 ## Bu sürümde çalışanlar
 
 - `/start`: Yeni kullanıcıyı kayda yönlendirir, kayıtlı kullanıcıyı Telegram ID ile tanır.
@@ -27,7 +29,7 @@ Yer6Bot; Telegram botu, Telegram Mini App kullanıcı paneli ve rol tabanlı yö
 
 1. ZIP dosyasını çıkar ve içindeki `yer6bot` klasörünü Visual Studio Code ile aç: **File → Open Folder**.
 2. Sol tarafta görünen `KURULUM.bat` dosyasına çift tıkla. İlk seferde Python paketlerini yükler ve `.env` ayar dosyasını açar.
-3. Açılan `.env` dosyasında `BOT_TOKEN`, sayısal `FOUNDER_TELEGRAM_ID`, `JWT_SECRET` ve SMTP alanlarını doldurup kaydet.
+3. Açılan `.env` dosyasında kurucu site girişi için `FOUNDER_EMAIL` ve `FOUNDER_PASSWORD`, oturum imzalama için `JWT_SECRET` alanlarını ayarlayıp kaydet. Telegram botu için `BOT_TOKEN`; Telegram kurucu hesabını bağlamak için `FOUNDER_TELEGRAM_ID`; web kayıtlarını e-postayla doğrulamak için SMTP alanlarını gir.
 4. Visual Studio Code'da sol menüden **Run and Debug** bölümünü aç. Üstteki seçimden **Yer6Bot: Site + Bot** seçeneğini seçip `F5` tuşuna bas.
 
 Sadece site görünümünü açmak için `BASLAT-SITE.bat` dosyasına çift tıkla. Botu da çalıştırmak için `BASLAT-TUMU.bat` dosyasına çift tıkla. Bu dosyalar gerekli kurulum veya eksik ayar varsa anlaşılır hata mesajı gösterir.
@@ -44,7 +46,7 @@ Copy-Item .env.example .env
 notepad .env
 ```
 
-`.env` içinde en az `BOT_TOKEN`, `FOUNDER_TELEGRAM_ID`, `JWT_SECRET`, `WEB_APP_URL` ve SMTP değerlerini doldur. Güçlü bir JWT anahtarı üretmek için:
+`.env` içinde `FOUNDER_EMAIL`, `FOUNDER_PASSWORD` ve `JWT_SECRET` değerlerini ayarla. Telegram botu için `BOT_TOKEN`; Telegram kurucu hesabını bağlamak için `FOUNDER_TELEGRAM_ID`; e-posta doğrulaması için SMTP değerlerini gir. Güçlü bir JWT anahtarı üretmek için:
 
 ```powershell
 py -c "import secrets; print(secrets.token_urlsafe(48))"

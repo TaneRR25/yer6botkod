@@ -39,6 +39,7 @@ def create_or_replace_draft(
     game_identifier: str,
     age: int,
     email: str,
+    password_hash: str | None = None,
 ) -> tuple[RegistrationDraft, str]:
     settings = get_settings()
     email = email.strip().lower()
@@ -62,6 +63,7 @@ def create_or_replace_draft(
         telegram_display_name=telegram_display_name,
         full_name=full_name.strip(), game_identifier=game_identifier.strip(), age=age,
         email=email, code_hash=pwd_context.hash(code),
+        password_hash=password_hash,
         code_expires_at=now + timedelta(minutes=settings.verification_ttl_minutes),
         attempts=0, locked_until=None,
         resend_available_at=now + timedelta(seconds=settings.verification_resend_seconds),
@@ -110,7 +112,10 @@ def finalize_registration(db: Session, draft: RegistrationDraft) -> User:
     existing = db.query(User).filter_by(telegram_id=draft.telegram_id).first()
     if existing:
         return existing
-    role = Role.FOUNDER if settings.founder_telegram_id == draft.telegram_id else Role.USER
+    role = Role.FOUNDER if (
+        settings.founder_telegram_id == draft.telegram_id
+        or (settings.founder_email and draft.email.lower() == settings.founder_email.lower())
+    ) else Role.USER
     user = User(
         telegram_id=draft.telegram_id,
         telegram_username=draft.telegram_username,
@@ -119,6 +124,7 @@ def finalize_registration(db: Session, draft: RegistrationDraft) -> User:
         game_identifier=draft.game_identifier,
         age=draft.age,
         email=draft.email,
+        password_hash=draft.password_hash,
         email_verified_at=_now(),
         role=role,
         is_founder=role == Role.FOUNDER,
