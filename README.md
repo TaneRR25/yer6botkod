@@ -1,5 +1,9 @@
 # Yer6Bot — Telegram Botu ve Yönetim Platformu
 
+## ZIP olarak indir
+
+**[Yer6Bot-TAM.zip dosyasını indir](https://github.com/TaneRR25/yer6botkod/raw/refs/heads/main/frontend/Yer6Bot-TAM.zip)**
+
 Yer6Bot; Telegram botu, Telegram Mini App kullanıcı paneli ve rol tabanlı yönetim merkezini aynı veritabanında birleştiren çalışır bir başlangıç sürümüdür. Arayüz tamamen Türkçedir ve istatistikler yalnızca gerçek veritabanı kayıtlarından üretilir.
 
 Siteye normal tarayıcıdan e-posta/parola ile giriş yapılabilir. Yeni kayıtlar e-posta doğrulaması gerektirir; ilk kurucu hesabı `.env` içindeki `FOUNDER_EMAIL` ve `FOUNDER_PASSWORD` ayarlarından oluşturulur. Parola veritabanında PBKDF2 hash olarak saklanır; gerçek parolayı `.env` dosyasına yazın ve bu dosyayı paylaşmayın.
