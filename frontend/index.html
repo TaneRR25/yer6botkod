@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a1020">
+  <title>Yer6Bot | Kullanıcı Platformu</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Ana menü">
+      <a class="brand" href="#home"><span class="brand-mark">Y6</span><span><b>YER6BOT</b><small>KULLANICI PLATFORMU</small></span></a>
+      <nav class="nav" id="main-nav">
+        <button class="nav-link active" data-view="home"><span>⌂</span>Ana Sayfa</button>
+        <button class="nav-link" data-view="profile"><span>◉</span>Profilim</button>
+        <button class="nav-link" data-view="notifications"><span>◌</span>Bildirimler <i id="notification-count"></i></button>
+        <button class="nav-link" data-view="security"><span>⌘</span>Güvenlik</button>
+        <button class="nav-link" data-view="support"><span>?</span>Destek</button>
+        <div class="nav-divider"></div>
+        <button class="nav-link admin-only hidden" data-view="admin"><span>▦</span>Yönetim Merkezi</button>
+      </nav>
+      <div class="sidebar-foot"><span class="pulse"></span>Sistem çevrimiçi</div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar"><button id="menu-toggle" class="icon-button" aria-label="Menüyü aç">☰</button><div id="breadcrumb">Kullanıcı Paneli <span>/</span> Ana Sayfa</div><div class="top-profile"><span id="top-avatar">Y6</span><div><b id="top-name">Yer6Bot</b><small id="top-role">Güvenli platform</small></div></div></header>
+      <section id="app" class="page" aria-live="polite">
+        <div class="loading"><span class="loader"></span>Güvenli oturum kontrol ediliyor…</div>
+      </section>
+    </main>
+  </div>
+  <template id="guest-template">
+    <section class="welcome-guest">
+      <div class="eyebrow">YER6 TOPLULUK PLATFORMU</div>
+      <h1>Hesabın, Telegram kimliğinle güvenle bağlı.</h1>
+      <p>Yer6Bot kullanıcı paneli yalnızca resmî Telegram botundaki <b>Uygulamayı Aç</b> butonundan güvenli biçimde açılır.</p>
+      <div class="secure-notice"><span>✓</span><div><b>Şifresiz ve güvenli giriş</b><br><small>Telegram Mini App imzası sunucuda doğrulanır; bot tokeni veya giriş anahtarı tarayıcıya gönderilmez.</small></div></div>
+      <p class="muted">Botta <code>/start</code> yazıp hesabını oluşturabilir, sonra <b>Uygulamayı Aç</b> butonunu kullanabilirsin.</p>
+    </section>
+  </template>
+  <script src="/app.js" defer></script>
+</body>
+</html>

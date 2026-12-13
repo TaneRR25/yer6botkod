@@ -1,0 +1,36 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Yer6Bot: Siteyi hata ayıklayarak başlat",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--reload", "--port", "8000"],
+      "cwd": "${workspaceFolder}",
+      "env": { "PYTHONPATH": "${workspaceFolder}\\backend" },
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "Yer6Bot: Telegram botunu hata ayıklayarak başlat",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "bot.main",
+      "cwd": "${workspaceFolder}",
+      "env": { "PYTHONPATH": "${workspaceFolder}\\backend" },
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Yer6Bot: Site + Bot",
+      "configurations": [
+        "Yer6Bot: Siteyi hata ayıklayarak başlat",
+        "Yer6Bot: Telegram botunu hata ayıklayarak başlat"
+      ],
+      "stopAll": true
+    }
+  ]
+}

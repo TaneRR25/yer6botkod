@@ -1,0 +1,41 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Yer6Bot: İlk kurulum",
+      "type": "process",
+      "command": "${workspaceFolder}\\KURULUM.bat",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "Yer6Bot: Siteyi başlat",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "uvicorn", "app.main:app", "--reload", "--port", "8000"],
+      "options": { "cwd": "${workspaceFolder}", "env": { "PYTHONPATH": "${workspaceFolder}\\backend" } },
+      "isBackground": true,
+      "problemMatcher": { "owner": "custom", "pattern": { "regexp": ".*" }, "background": { "activeOnStart": true, "beginsPattern": "Started reloader process", "endsPattern": "Application startup complete" } },
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "yer6-site" }
+    },
+    {
+      "label": "Yer6Bot: Botu başlat",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "bot.main"],
+      "options": { "cwd": "${workspaceFolder}", "env": { "PYTHONPATH": "${workspaceFolder}\\backend" } },
+      "isBackground": true,
+      "problemMatcher": { "owner": "custom", "pattern": { "regexp": ".*" }, "background": { "activeOnStart": true, "beginsPattern": "Start polling", "endsPattern": "never_matches_this_line" } },
+      "presentation": { "reveal": "always", "panel": "dedicated", "group": "yer6-bot" }
+    },
+    {
+      "label": "Yer6Bot: Testleri çalıştır",
+      "type": "shell",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "unittest", "discover", "-s", "tests", "-v"],
+      "options": { "cwd": "${workspaceFolder}", "env": { "PYTHONPATH": "${workspaceFolder}\\backend" } },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    }
+  ]
+}
